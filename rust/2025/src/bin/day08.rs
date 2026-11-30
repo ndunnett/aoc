@@ -1,3 +1,5 @@
+#![allow(clippy::large_unopt_stack_frames)]
+
 use std::mem::MaybeUninit;
 
 type Coordinate = i32;

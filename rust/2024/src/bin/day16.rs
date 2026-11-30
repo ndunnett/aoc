@@ -1,3 +1,5 @@
+#![allow(clippy::large_unopt_stack_frames)]
+
 use std::{cmp::Ordering, collections::BinaryHeap};
 
 #[derive(Clone, Copy, PartialEq, Eq)]

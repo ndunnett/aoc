@@ -336,7 +336,7 @@ impl Solver for Solution {
                         _ => unsafe { std::hint::unreachable_unchecked() },
                     }
 
-                    solver.pop(1);
+                    _ = solver.pop(1);
                 }
 
                 upper_bound

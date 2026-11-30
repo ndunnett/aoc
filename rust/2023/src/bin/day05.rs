@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 fn parse_numbers<S: AsRef<str>>(s: S) -> Anyhow<Vec<i64>> {
     s.as_ref()
         .split_whitespace()
@@ -12,10 +14,10 @@ struct Layer {
     offset: i64,
 }
 
-impl TryFrom<&str> for Layer {
-    type Error = Error;
+impl FromStr for Layer {
+    type Err = Error;
 
-    fn try_from(s: &str) -> Result<Self, Self::Error> {
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
         let numbers = parse_numbers(s)?;
 
         // [0] -> destination
@@ -64,7 +66,7 @@ impl Solver for Solution {
                 section
                     .lines()
                     .skip(1)
-                    .map(Layer::try_from)
+                    .map(Layer::from_str)
                     .collect::<Anyhow<Vec<_>>>()
             })
             .collect::<Anyhow<Vec<_>>>()?;

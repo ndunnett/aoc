@@ -81,7 +81,7 @@ impl Solver for Solution {
         let mut antinodes = Set::new();
 
         for frequency in &self.frequencies {
-            for ((ax, ay), (bx, by)) in frequency.iter().tuple_combinations() {
+            for [(ax, ay), (bx, by)] in frequency.iter().array_combinations() {
                 let antinode_a = (2 * ax - bx, 2 * ay - by);
                 let antinode_b = (2 * bx - ax, 2 * by - ay);
 
@@ -102,7 +102,7 @@ impl Solver for Solution {
         let mut antinodes = Set::new();
 
         for frequency in &self.frequencies {
-            for ((ax, ay), (bx, by)) in frequency.iter().tuple_combinations() {
+            for [(ax, ay), (bx, by)] in frequency.iter().array_combinations() {
                 let mut antinode = (*ax, *ay);
                 let dx = bx - ax;
                 let dy = by - ay;

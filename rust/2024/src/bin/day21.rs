@@ -104,6 +104,7 @@ struct Solution {
 type Cache = FxHashMap<(u8, u8, usize), usize>;
 
 impl Solution {
+    #[allow(clippy::byte_char_slices)]
     fn traverse(&self, keypad: &Keypad, a: u8, b: u8, depth: usize, cache: &mut Cache) -> usize {
         if let Some(&result) = cache.get(&(a, b, depth)) {
             return result;
@@ -157,6 +158,7 @@ impl Solution {
         result
     }
 
+    #[allow(clippy::byte_char_slices)]
     fn solve(&self, depth: usize) -> Anyhow<usize> {
         let mut cache = Cache::default();
 

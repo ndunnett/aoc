@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 #[derive(Clone)]
 struct Game {
     red: u32,
@@ -5,10 +7,10 @@ struct Game {
     blue: u32,
 }
 
-impl TryFrom<&str> for Game {
-    type Error = Error;
+impl FromStr for Game {
+    type Err = Error;
 
-    fn try_from(line: &str) -> Result<Self, Self::Error> {
+    fn from_str(line: &str) -> Result<Self, Self::Err> {
         let (_, line) = line
             .split_once(':')
             .ok_or(anyhow!("failed to split line"))?;
@@ -48,7 +50,7 @@ impl Solver for Solution {
         Ok(Self {
             games: input
                 .lines()
-                .map(Game::try_from)
+                .map(Game::from_str)
                 .collect::<Anyhow<Vec<_>>>()?,
         })
     }

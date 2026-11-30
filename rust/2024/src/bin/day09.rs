@@ -59,7 +59,7 @@ impl Solver for Solution {
     fn new(input: &str) -> Anyhow<Self> {
         Ok(Self {
             fs: (0..u16::MAX)
-                .zip(input.trim_end().bytes().chain([b'0']).tuples())
+                .zip(input.trim_end().bytes().chain(*b"0").tuples())
                 .map(|(id, (size, free))| Page::new(File::new(id, size - b'0'), free - b'0'))
                 .collect(),
         })
@@ -120,12 +120,12 @@ impl Solver for Solution {
         for page in &fs[0..=back] {
             // iterate over page from the start index
             // there is no free space so `i` only increases with file sizes
-            for j in page.start as usize..page.len as usize {
+            for file in &page.files[page.start as usize..page.len as usize] {
                 // file checksum, where i == first index of the file, j == 0..size:
                 //   => (i + 0) * id + (i + 1) * id + (i + 2) * id ... + (i + j) * id
                 //   => (i * size + 0 + 1 + 2 ... (size - 1)) * id
-                let size = page.files[j].size as usize;
-                checksum += (i * size + Self::ADD_SERIES[size - 1]) * page.files[j].id as usize;
+                let size = file.size as usize;
+                checksum += (i * size + Self::ADD_SERIES[size - 1]) * file.id as usize;
                 i += size;
             }
         }
@@ -186,12 +186,12 @@ impl Solver for Solution {
         for page in &fs[0..=highest_populated] {
             // iterate over whole page including empty pages at the start
             // `i` increments with file size and free space
-            for j in 0..page.len as usize {
+            for file in &page.files[..page.len as usize] {
                 // file checksum, where i == first index of the file, j == 0..size:
                 //   => (i + 0) * id + (i + 1) * id + (i + 2) * id ... + (i + j) * id
                 //   => (i * size + 0 + 1 + 2 ... (size - 1)) * id
-                let size = page.files[j].size as usize;
-                checksum += (i * size + Self::ADD_SERIES[size - 1]) * page.files[j].id as usize;
+                let size = file.size as usize;
+                checksum += (i * size + Self::ADD_SERIES[size - 1]) * file.id as usize;
                 i += size;
             }
 

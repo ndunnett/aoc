@@ -1,3 +1,5 @@
+use std::str::FromStr;
+
 type Cache = FxHashMap<Record, usize>;
 
 fn permutations(conditions: &[Condition], groups: &[u8], cache: &mut Cache) -> usize {
@@ -67,10 +69,10 @@ struct Record {
     groups: Vec<u8>,
 }
 
-impl TryFrom<&str> for Record {
-    type Error = Error;
+impl FromStr for Record {
+    type Err = Error;
 
-    fn try_from(line: &str) -> Result<Self, Self::Error> {
+    fn from_str(line: &str) -> Result<Self, Self::Err> {
         let (conditions, groups) = line
             .split_once(' ')
             .ok_or(anyhow!("failed to split line"))?;
@@ -130,7 +132,7 @@ impl Solver for Solution {
         Ok(Self {
             records: input
                 .par_lines()
-                .map(Record::try_from)
+                .map(Record::from_str)
                 .collect::<Anyhow<Vec<_>>>()?,
         })
     }
