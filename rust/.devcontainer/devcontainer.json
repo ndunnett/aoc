@@ -1,6 +1,13 @@
 {
-  "dockerComposeFile": "./docker-compose.yml",
-  "service": "aoc_rust",
+  "build": {
+    "context": "..",
+    "dockerfile": "Dockerfile"
+  },
+  "runArgs": [
+    "--env-file",
+    "${localWorkspaceFolder}/../.env"
+  ],
+  "workspaceMount": "source=${localWorkspaceFolder}/..,target=/ws,type=bind",
   "workspaceFolder": "/ws/rust",
   "customizations": {
     "vscode": {
