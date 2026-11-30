@@ -19,7 +19,7 @@ pub const trait Usizeable: Copy {
 
 macro_rules! usizeable_impl {
     ($($t:ty),+) => { $(
-        impl const Usizeable for $t {
+        const impl Usizeable for $t {
             #[inline(always)]
             fn from_usize(value: usize) -> Self { value as Self }
             #[inline(always)]
