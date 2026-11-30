@@ -5,4 +5,4 @@ edition = "2024"
 
 [dependencies]
 aoc = { workspace = true }
-z3 = { version = "0.19.6", features = ["gh-release"] }
+z3 = { version = "0.25.0", features = ["gh-release"] }

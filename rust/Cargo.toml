@@ -3,12 +3,12 @@ cargo-features = ["profile-rustflags"]
 [workspace]
 members = ["aoc_core", "aoc", "2022", "2023", "2024", "2025"]
 default-members = ["aoc_core"]
-resolver = "2"
+resolver = "3"
 
 [workspace.dependencies]
 aoc_core = { path = "aoc_core" }
 aoc = { path = "aoc" }
-anyhow = "1.0.100"
+anyhow = "1.0.105"
 
 [profile.dev]
 lto = "off"
