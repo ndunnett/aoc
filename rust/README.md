@@ -1,6 +1,13 @@
 # Advent of Code: Rust
 
 <details open>
+<summary>2026 Solutions</summary>
+
+* [Day 1: Dusty Shed](./2026/src/bin/day01.rs)
+
+</details>
+
+<details>
 <summary>2025 Solutions</summary>
 
 * [Day 1: Secret Entrance](./2025/src/bin/day01.rs)
