@@ -4,6 +4,7 @@
 <summary>2026 Solutions</summary>
 
 * [Day 1: Dusty Shed](./2026/src/bin/day01.rs)
+* [Day 2: Fulminating Farmland](./2026/src/bin/day02.rs)
 
 </details>
 
