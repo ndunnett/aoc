@@ -1,6 +1,5 @@
 use std::{env, fs, path::PathBuf, sync::OnceLock, time::Duration};
 
-use anyhow::anyhow;
 use chrono::{DateTime, Utc};
 
 type Anyhow<T> = anyhow::Result<T>;
@@ -118,37 +117,13 @@ pub fn delete_cached_input(year: u16, day: u8) -> Anyhow<()> {
     Ok(())
 }
 
-pub fn load_input(year: u16, day: u8) -> Anyhow<String> {
+pub fn open_input(year: u16, day: u8) -> Anyhow<fs::File> {
     let path = get_cache().join(format!("input-{year}-{day:02}.txt"));
 
     if !path.is_file() {
         let url = format!("{}/{year}/day/{day}/input", crate::AOC_URL);
-        let input = download_file(&url)?;
-        fs::write(path, &input)?;
-        Ok(input)
-    } else {
-        Ok(fs::read_to_string(path)?)
+        fs::write(&path, download_file(&url)?)?;
     }
-}
 
-pub fn auto_input(path: &str) -> Anyhow<String> {
-    let path = PathBuf::from(path);
-
-    let day = path
-        .file_stem()
-        .map(|p| p.to_string_lossy())
-        .ok_or_else(|| anyhow!("invalid file name"))?
-        .trim_start_matches("day")
-        .parse::<u8>()?;
-
-    let year = path
-        .parent()
-        .and_then(|p| p.parent())
-        .and_then(|p| p.parent())
-        .and_then(|p| p.file_name())
-        .ok_or_else(|| anyhow!("failed to extract year directory"))?
-        .to_string_lossy()
-        .parse::<u16>()?;
-
-    load_input(year, day)
+    Ok(fs::File::open(path)?)
 }

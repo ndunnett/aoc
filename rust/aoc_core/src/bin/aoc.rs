@@ -1,12 +1,16 @@
 use std::{
     env, fs,
-    io::Write,
+    io::{self, BufReader, Write},
     process::{self, Stdio},
+    time::Duration,
 };
 
+use anyhow::Context;
 use clap::Parser;
+use colored::Colorize;
 
-use aoc_core::{AOC_URL, delete_cached_input, load_input};
+use aoc::protocol::RunEvent;
+use aoc_core::{AOC_URL, delete_cached_input, open_input};
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -56,7 +60,7 @@ fn main() -> ! {
     match cli() {
         Ok(_) => std::process::exit(0),
         Err(e) => {
-            eprint!("{e}");
+            eprintln!("{e:#}");
             std::process::exit(1)
         }
     }
@@ -82,7 +86,10 @@ fn cli() -> anyhow::Result<()> {
     }
 
     if cli.input {
-        print!("{}", load_input(cli.year, cli.day)?);
+        io::copy(
+            &mut open_input(cli.year, cli.day)?,
+            &mut io::stdout().lock(),
+        )?;
     }
 
     if cli.open {
@@ -94,43 +101,88 @@ fn cli() -> anyhow::Result<()> {
 }
 
 fn run(year: u16, day: u8, part: Option<u8>, release: bool, test: bool) -> anyhow::Result<()> {
-    let mut args = vec![
-        (if test { "test" } else { "run" }).to_string(),
-        "--package".to_string(),
-        format!("aoc-{year}"),
-        "--bin".to_string(),
-        format!("day{day:02}"),
-    ];
+    let action = if test { "test" } else { "run" };
+    let mut cargo = process::Command::new("cargo");
+
+    cargo.args([
+        action,
+        "--package",
+        &format!("aoc-{year}"),
+        "--bin",
+        &format!("day{day:02}"),
+    ]);
 
     if release {
-        args.push("--release".to_string());
+        cargo.arg("--release");
     }
 
-    if !test {
-        args.push("--".to_string());
-
-        match part {
-            Some(1) => args.push("--part1".to_string()),
-            Some(2) => args.push("--part2".to_string()),
-            _ => {
-                args.push("--part1".to_string());
-                args.push("--part2".to_string());
-            }
-        }
-    }
-
-    let exit_status = process::Command::new("cargo")
-        .args(&args)
-        .stdout(Stdio::inherit())
-        .stderr(Stdio::inherit())
-        .spawn()?
-        .wait()?;
-
-    if exit_status.success() {
-        Ok(())
+    let status = if test {
+        cargo.status()?
     } else {
-        Err(anyhow::anyhow!(""))
+        cargo.arg("--");
+
+        if let Some(part) = part {
+            cargo.arg(format!("--part{part}"));
+        } else {
+            cargo.args(["--part1", "--part2"]);
+        }
+
+        let mut child = cargo
+            .stdin(open_input(year, day)?)
+            .stdout(Stdio::piped())
+            .spawn()?;
+
+        let output = BufReader::new(child.stdout.take().expect("stdout was piped"));
+        let report = RunEvent::read(output)
+            .try_for_each(|event| print_result(event.context("invalid solution output")?));
+        let status = child.wait()?;
+        report?;
+        status
+    };
+
+    anyhow::ensure!(status.success(), "cargo {action} failed ({status})");
+    Ok(())
+}
+
+fn print_result(event: RunEvent) -> anyhow::Result<()> {
+    match event {
+        RunEvent::Part {
+            part,
+            answer,
+            duration,
+        } => println!(
+            "Part {part} answer: {} {}",
+            answer.bold().bright_blue(),
+            format!("({})", format_time(duration)?).dimmed()
+        ),
+        RunEvent::Summary { build, total } => println!(
+            "{}",
+            format!(
+                "Build: {}  Total: {}",
+                format_time(build)?,
+                format_time(total)?
+            )
+            .dimmed()
+        ),
     }
+    Ok(())
+}
+
+fn format_time(time: Duration) -> anyhow::Result<String> {
+    if time.is_zero() {
+        return Ok("0 ns".into());
+    }
+
+    let s = format!("{time:#?}");
+    let number = s
+        .chars()
+        .take_while(|c| c.is_ascii_digit() || c == &'.')
+        .collect::<String>()
+        .parse::<f64>()?;
+    let shift = 10_f64.powi(4 - number.abs().log10().ceil() as i32);
+    let rounded = (number * shift).round() / shift;
+    let unit = s.chars().filter(|c| c.is_alphabetic()).collect::<String>();
+    Ok(format!("{rounded} {unit}"))
 }
 
 fn make_new(year: u16, day: u8) -> anyhow::Result<()> {
