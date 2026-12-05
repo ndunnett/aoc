@@ -7,6 +7,7 @@
 * [Day 2: Fulminating Farmland](./2026/src/bin/day02.rs)
 * [Day 3: Foggy Forest](./2026/src/bin/day03.rs)
 * [Day 4: Perilous Pier](./2026/src/bin/day04.rs)
+* [Day 5: Rhythmic Factory](./2026/src/bin/day05.rs)
 
 </details>
 
