@@ -105,6 +105,7 @@ Options:
   -d, --day <DAY>    Day of the puzzle to select
   -p, --part <PART>  Part of the puzzle to select (omit to run all parts)
   -r, --run          Run the selected puzzle (default if no other options are provided)
+  -f, --fast         Run setup and each selected part only once without timing
       --release      Run in release mode
   -t, --test         Run tests for the selected puzzle
   -i, --input        Print the selected puzzle input

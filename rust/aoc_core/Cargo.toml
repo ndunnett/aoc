@@ -4,11 +4,8 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-aoc = { workspace = true }
-
 anyhow = { workspace = true }
 chrono = "0.4.45"
 clap = { version = "4.6.10", features = ["derive"] }
-colored = "3.1.1"
 ureq = "3.5.2"
 webbrowser = "1.2.8"

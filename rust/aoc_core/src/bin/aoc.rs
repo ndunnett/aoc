@@ -1,15 +1,11 @@
 use std::{
     env, fs,
-    io::{self, BufReader, Write},
-    process::{self, Stdio},
-    time::Duration,
+    io::{self, Write},
+    process,
 };
 
-use anyhow::Context;
 use clap::Parser;
-use colored::Colorize;
 
-use aoc::protocol::RunEvent;
 use aoc_core::{AOC_URL, delete_cached_input, open_input};
 
 #[derive(Parser)]
@@ -30,6 +26,10 @@ pub struct Cli {
     /// Run the selected puzzle (default if no other options are provided)
     #[arg(short, long, group = "exec")]
     run: bool,
+
+    /// Run setup and each selected part only once without timing
+    #[arg(short, long, requires = "exec", conflicts_with_all = ["test", "new"])]
+    fast: bool,
 
     /// Run in release mode
     #[arg(long, requires = "exec")]
@@ -73,12 +73,8 @@ fn cli() -> anyhow::Result<()> {
         delete_cached_input(cli.year, cli.day)?;
     }
 
-    if cli.run || (!cli.test && !cli.new && !cli.input && !cli.open) {
-        run(cli.year, cli.day, cli.part, cli.release, false)?;
-    }
-
-    if cli.test {
-        run(cli.year, cli.day, cli.part, cli.release, true)?;
+    if cli.run || cli.test || (!cli.new && !cli.input && !cli.open) {
+        run(&cli)?;
     }
 
     if cli.new {
@@ -100,89 +96,40 @@ fn cli() -> anyhow::Result<()> {
     Ok(())
 }
 
-fn run(year: u16, day: u8, part: Option<u8>, release: bool, test: bool) -> anyhow::Result<()> {
-    let action = if test { "test" } else { "run" };
+fn run(cli: &Cli) -> anyhow::Result<()> {
+    let action = if cli.test { "test" } else { "run" };
     let mut cargo = process::Command::new("cargo");
 
     cargo.args([
         action,
         "--package",
-        &format!("aoc-{year}"),
+        &format!("aoc-{}", cli.year),
         "--bin",
-        &format!("day{day:02}"),
+        &format!("day{:02}", cli.day),
     ]);
 
-    if release {
+    if cli.release {
         cargo.arg("--release");
     }
 
-    let status = if test {
-        cargo.status()?
+    cargo.arg("--");
+    if cli.test {
+        cargo.arg("--no-capture");
     } else {
-        cargo.arg("--");
-
-        if let Some(part) = part {
+        cargo.stdin(open_input(cli.year, cli.day)?);
+        if cli.fast {
+            cargo.arg("--fast");
+        }
+        if let Some(part) = cli.part {
             cargo.arg(format!("--part{part}"));
         } else {
             cargo.args(["--part1", "--part2"]);
         }
+    }
 
-        let mut child = cargo
-            .stdin(open_input(year, day)?)
-            .stdout(Stdio::piped())
-            .spawn()?;
-
-        let output = BufReader::new(child.stdout.take().expect("stdout was piped"));
-        let report = RunEvent::read(output)
-            .try_for_each(|event| print_result(event.context("invalid solution output")?));
-        let status = child.wait()?;
-        report?;
-        status
-    };
-
+    let status = cargo.status()?;
     anyhow::ensure!(status.success(), "cargo {action} failed ({status})");
     Ok(())
-}
-
-fn print_result(event: RunEvent) -> anyhow::Result<()> {
-    match event {
-        RunEvent::Part {
-            part,
-            answer,
-            duration,
-        } => println!(
-            "Part {part} answer: {} {}",
-            answer.bold().bright_blue(),
-            format!("({})", format_time(duration)?).dimmed()
-        ),
-        RunEvent::Summary { build, total } => println!(
-            "{}",
-            format!(
-                "Build: {}  Total: {}",
-                format_time(build)?,
-                format_time(total)?
-            )
-            .dimmed()
-        ),
-    }
-    Ok(())
-}
-
-fn format_time(time: Duration) -> anyhow::Result<String> {
-    if time.is_zero() {
-        return Ok("0 ns".into());
-    }
-
-    let s = format!("{time:#?}");
-    let number = s
-        .chars()
-        .take_while(|c| c.is_ascii_digit() || c == &'.')
-        .collect::<String>()
-        .parse::<f64>()?;
-    let shift = 10_f64.powi(4 - number.abs().log10().ceil() as i32);
-    let rounded = (number * shift).round() / shift;
-    let unit = s.chars().filter(|c| c.is_alphabetic()).collect::<String>();
-    Ok(format!("{rounded} {unit}"))
 }
 
 fn make_new(year: u16, day: u8) -> anyhow::Result<()> {
