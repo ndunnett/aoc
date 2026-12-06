@@ -8,6 +8,12 @@ use std::{
 use crate::utility::{Guard, True, Usizeable};
 
 /// Ensures that `LenType` is large enough for a given `CAPACITY` at compile time.
+///
+/// ```compile_fail
+/// # use aoc::MicroVec;
+/// // Fails to compile, because `u8::MAX` < 256
+/// _ = MicroVec::<u8, 256, u8>::new();
+/// ```
 pub struct LenTypeBigEnough<const CAPACITY: usize, LenType: const Usizeable> {
     marker: PhantomData<LenType>,
 }
@@ -332,6 +338,13 @@ where
 }
 
 /// Ensures that the given `MicroVec` type is large enough for a given array at compile time.
+///
+/// ```compile_fail
+/// # use aoc::MicroVec;
+/// // Fails to compile, because `arr.len()` > 2
+/// let arr = [1u8, 2, 3];
+/// _ = MicroVec::<u8, 2, u8>::from(arr);
+/// ```
 pub struct VecBigEnough<const VEC_SIZE: usize, const ARRAY_SIZE: usize>;
 
 impl<const VEC_SIZE: usize, const ARRAY_SIZE: usize> True for VecBigEnough<VEC_SIZE, ARRAY_SIZE> where
@@ -714,3 +727,6 @@ macro_rules! microvec {
         }
     };
 }
+
+#[cfg(test)]
+mod tests;
