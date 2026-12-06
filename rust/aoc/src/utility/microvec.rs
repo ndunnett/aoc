@@ -417,7 +417,7 @@ where
 
     #[inline(always)]
     fn size_hint(&self) -> (usize, Option<usize>) {
-        let exact = self.vec.len();
+        let exact = self.len();
         (exact, Some(exact))
     }
 
@@ -426,7 +426,7 @@ where
     where
         Self: Sized,
     {
-        self.vec.len()
+        self.len()
     }
 
     fn next(&mut self) -> Option<Self::Item> {
