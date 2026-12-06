@@ -53,12 +53,15 @@ where
 
     #[inline(always)]
     pub const fn as_slice(&self) -> &[T] {
-        unsafe { std::slice::from_raw_parts(self.as_ptr(), self.len()) }
+        let (initialized, _) = self.data.split_at(self.len());
+        unsafe { initialized.assume_init_ref() }
     }
 
     #[inline(always)]
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
-        unsafe { std::slice::from_raw_parts_mut(self.as_mut_ptr(), self.len()) }
+        let len = self.len();
+        let (initialized, _) = self.data.split_at_mut(len);
+        unsafe { initialized.assume_init_mut() }
     }
 
     #[inline(always)]
