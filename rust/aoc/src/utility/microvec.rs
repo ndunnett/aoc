@@ -33,6 +33,7 @@ impl<T, const CAPACITY: usize, LenType: const Usizeable> MicroVec<T, CAPACITY, L
 where
     LenTypeBigEnough<CAPACITY, LenType>: True,
 {
+    /// Creates an empty vector with room for `CAPACITY` elements.
     #[inline(always)]
     pub const fn new() -> Self {
         Self {
@@ -41,22 +42,26 @@ where
         }
     }
 
+    /// Returns a raw pointer to the start of the backing array.
     #[inline(always)]
     pub const fn as_ptr(&self) -> *const T {
         self.data.as_ptr() as *const T
     }
 
+    /// Returns a mutable raw pointer to the start of the backing array.
     #[inline(always)]
     pub const fn as_mut_ptr(&mut self) -> *mut T {
         self.data.as_mut_ptr() as *mut T
     }
 
+    /// Borrows the initialized elements as a slice.
     #[inline(always)]
     pub const fn as_slice(&self) -> &[T] {
         let (initialized, _) = self.data.split_at(self.len());
         unsafe { initialized.assume_init_ref() }
     }
 
+    /// Borrows the initialized elements as a mutable slice.
     #[inline(always)]
     pub const fn as_mut_slice(&mut self) -> &mut [T] {
         let len = self.len();
@@ -64,31 +69,37 @@ where
         unsafe { initialized.assume_init_mut() }
     }
 
+    /// Returns the number of elements in the vector.
     #[inline(always)]
     pub const fn len(&self) -> usize {
         self.len.as_usize()
     }
 
+    /// Returns the maximum number of elements the vector can hold.
     #[inline(always)]
     pub const fn capacity(&self) -> usize {
         CAPACITY
     }
 
+    /// Returns whether the vector contains no elements.
     #[inline(always)]
     pub const fn is_empty(&self) -> bool {
         self.len.is_zero()
     }
 
+    /// Returns whether the vector has reached capacity.
     #[inline(always)]
     pub const fn is_full(&self) -> bool {
         self.len() == self.capacity()
     }
 
+    /// Removes all elements without dropping them.
     #[inline(always)]
     pub const fn clear(&mut self) {
         self.len = LenType::zero();
     }
 
+    /// Appends `value`. Panics if the vector is full.
     #[inline(always)]
     pub const fn push(&mut self, value: T) {
         if self.is_full() {
@@ -100,6 +111,7 @@ where
         }
     }
 
+    /// Inserts `value` at `index`. Panics if the vector is full or `index > self.len()`.
     #[inline(always)]
     pub const fn insert(&mut self, index: usize, value: T) {
         if self.is_full() || index > self.len() {
@@ -111,6 +123,7 @@ where
         }
     }
 
+    /// Removes and returns the last element, or `None` if empty.
     #[inline(always)]
     pub const fn pop(&mut self) -> Option<T> {
         if !self.is_empty() {
@@ -120,11 +133,14 @@ where
         }
     }
 
+    /// Removes and returns the element at `index`, shifting later elements left.
+    /// Panics if `index >= self.len()`.
     #[inline(always)]
     pub const fn remove(&mut self, index: usize) -> T {
         self.try_remove(index).expect("no element to remove")
     }
 
+    /// Like [`remove`](Self::remove), but returns `None` if `index` is out of bounds.
     #[inline(always)]
     pub const fn try_remove(&mut self, index: usize) -> Option<T> {
         if !self.is_empty() && index < self.len() {
@@ -134,6 +150,7 @@ where
         }
     }
 
+    /// Borrows the element at `index`, or returns `None` if out of bounds.
     #[inline(always)]
     pub fn get(&self, index: usize) -> Option<&T> {
         if index < self.len() {
@@ -143,6 +160,7 @@ where
         }
     }
 
+    /// Mutably borrows the element at `index`, or returns `None` if out of bounds.
     #[inline(always)]
     pub fn get_mut(&mut self, index: usize) -> Option<&mut T> {
         if index < self.len() {
@@ -152,6 +170,8 @@ where
         }
     }
 
+    /// Creates a vector from its backing array and logical length.
+    ///
     /// # Safety
     /// `len.as_usize()` must be at most `CAPACITY`. Each slot in
     /// `data[..len.as_usize()]` must contain a live, initialized `T` whose
@@ -172,6 +192,8 @@ where
         self.len = len;
     }
 
+    /// Returns a raw pointer at offset `index` from the start of the array.
+    ///
     /// # Safety
     /// `index <= CAPACITY` is required to form the pointer. At `CAPACITY`
     /// the pointer is one past the array and must not be dereferenced.
@@ -181,6 +203,8 @@ where
         unsafe { self.as_ptr().add(index) }
     }
 
+    /// Returns a mutable raw pointer at offset `index` from the start of the array.
+    ///
     /// # Safety
     /// `index <= CAPACITY` is required to form the pointer. At `CAPACITY`
     /// the pointer is one past the array and must not be dereferenced.
@@ -191,6 +215,8 @@ where
         unsafe { self.as_mut_ptr().add(index) }
     }
 
+    /// Appends `value` without checking capacity.
+    ///
     /// # Safety
     /// `self.len() < CAPACITY` is required.
     #[inline(always)]
@@ -199,6 +225,8 @@ where
         self.len.increment();
     }
 
+    /// Inserts `value` at `index` without checking bounds or capacity.
+    ///
     /// # Safety
     /// Both `index <= self.len()` and `self.len() < CAPACITY` are required.
     #[inline(always)]
@@ -211,6 +239,8 @@ where
         }
     }
 
+    /// Removes and returns the last element without checking the length.
+    ///
     /// # Safety
     /// `self.len() > 0` is required.
     #[inline(always)]
@@ -219,6 +249,8 @@ where
         unsafe { self.ptr_to(self.len()).read() }
     }
 
+    /// Removes and returns the element at `index` without checking bounds.
+    ///
     /// # Safety
     /// `index < self.len()` is required.
     #[inline(always)]
@@ -232,6 +264,8 @@ where
         }
     }
 
+    /// Borrows the element at `index` without checking bounds.
+    ///
     /// # Safety
     /// `index < self.len()` is required so the reference points to a live `T`.
     #[inline(always)]
@@ -239,6 +273,8 @@ where
         unsafe { self.ptr_to(index).as_ref_unchecked() }
     }
 
+    /// Mutably borrows the element at `index` without checking bounds.
+    ///
     /// # Safety
     /// `index < self.len()` is required so the reference points to a live `T`.
     #[inline(always)]
@@ -252,6 +288,7 @@ where
     LenTypeBigEnough<CAPACITY, LenType>: True,
     for<'a> &'a T: PartialEq,
 {
+    /// Keeps the first element of each run of equal elements without dropping the duplicates.
     pub fn dedup(&mut self) {
         if self.len() < 2 {
             return;
@@ -626,19 +663,21 @@ where
     }
 }
 
-/// Shorthand for constructing a `MicroVec` from an array literal.
+/// Shorthand for constructing a [`MicroVec`] from an array literal.
 ///
-/// 1. Push-type (const friendly), which constructs a new `MicroVec` and pushes elements sequentially.
-///    The first argument must be an expression wrapped in curly braces which evaluates to a valid `MicroVec`,
+/// 1. Push-type (const friendly), which constructs a new [`MicroVec`] and pushes elements sequentially.
+///    The first argument must be an expression wrapped in curly braces which evaluates to a valid [`MicroVec`],
 ///    the second argument must be an array literal (although an array won't actually be constructed).
 /// ```
+/// # use aoc::{microvec, MicroVec};
 /// let vec = microvec!({ MicroVec::<u8, 10, u8>::new() } => [0; 10]);
 /// ```
 ///
-/// 2. Copy-type (more performant), which constructs an array and copies it into a `MicroVec`.
-///    The first argument must be a valid type specifier of a `MicroVec`, and the second argument must be
-///    an array literal which will be constructed and then copied into a `MicroVec`. `T` must implement `Copy`.
+/// 2. Copy-type (more performant), which constructs an array and copies it into a [`MicroVec`].
+///    The first argument must be a valid type specifier of a [`MicroVec`], and the second argument must be
+///    an array literal which will be constructed and then copied into a [`MicroVec`]. `T` must implement `Copy`.
 /// ```
+/// # use aoc::{microvec, MicroVec};
 /// let vec = microvec!(MicroVec::<u8, 10, u8> => [1, 2, 3, 4, 5]);
 /// ```
 #[macro_export]
@@ -666,12 +705,12 @@ macro_rules! microvec {
     };
     ( $t:ty => [$( $x:expr ),*] ) => {
         {
-            <$t>::from([$($x,)*].into())
+            ::core::convert::Into::<$t>::into([$($x,)*])
         }
     };
     ( $t:ty => [$x:expr; $count:expr] ) => {
         {
-            <$t>::from([$x; $count].into())
+            ::core::convert::Into::<$t>::into([$x; $count])
         }
     };
 }
