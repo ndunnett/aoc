@@ -8,6 +8,7 @@
 * [Day 3: Foggy Forest](./2026/src/bin/day03.rs)
 * [Day 4: Perilous Pier](./2026/src/bin/day04.rs)
 * [Day 5: Rhythmic Factory](./2026/src/bin/day05.rs)
+* [Day 6: Obscured Airfield](./2026/src/bin/day06.rs)
 
 </details>
 
@@ -97,6 +98,10 @@ These solutions are merged in from old repos when I was learning Rust, view at y
 
 ## Runner
 
+Each year is a crate named `aoc-YYYY`, with one solution binary per day in `YYYY/src/bin/dayDD.rs`. The CLI is a separate binary which uses Cargo to run or test the selected day's solution binary. For a run, the CLI downloads and caches the input and passes it to the solution binary via stdin. The [`aoc::solution!`](./aoc/src/lib.rs#210) macro supplies the `main` function that runs the selected parts and prints their answers and timings.
+
+In the devcontainer, call the runner with `aoc` which is a small shell script that calls Cargo, otherwise call `cargo run --release -- ...` on the workspace to use the CLI directly via Cargo.
+
 ```text
 Usage: aoc [OPTIONS] --year <YEAR> --day <DAY>
 
@@ -121,7 +126,7 @@ Options:
 
 ### Automation Compliance
 
-All automated functionality impacting the Advent of Code servers follows the [automation guidelines](https://www.reddit.com/r/adventofcode/wiki/faqs/automation), see [`input.rs`](./aoc/src/bin/aoc/input.rs) for implementation details.
+All automated functionality impacting the Advent of Code servers follows the [automation guidelines](https://www.reddit.com/r/adventofcode/wiki/faqs/automation), see [`input.rs`](./aoc/src/bin/aoc-cli/input.rs) for implementation details.
 
 * Input files are cached to a local directory and ignored by source control
 * The request user agent is set to `github.com/ndunnett/aoc/rust`
