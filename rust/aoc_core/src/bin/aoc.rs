@@ -113,13 +113,14 @@ fn run(cli: &Cli) -> anyhow::Result<()> {
     }
 
     cargo.arg("--");
-    if cli.test {
-        cargo.arg("--no-capture");
-    } else {
+
+    if !cli.test {
         cargo.stdin(open_input(cli.year, cli.day)?);
+
         if cli.fast {
             cargo.arg("--fast");
         }
+
         if let Some(part) = cli.part {
             cargo.arg(format!("--part{part}"));
         } else {
