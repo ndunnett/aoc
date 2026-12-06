@@ -99,6 +99,8 @@ name = "aoc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "chrono",
+ "clap",
  "colored",
  "gag",
  "itertools",
@@ -106,6 +108,8 @@ dependencies = [
  "rayon",
  "regex",
  "rustc-hash",
+ "ureq",
+ "webbrowser",
 ]
 
 [[package]]
@@ -142,17 +146,6 @@ name = "aoc-2026"
 version = "0.1.0"
 dependencies = [
  "aoc",
-]
-
-[[package]]
-name = "aoc_core"
-version = "0.1.0"
-dependencies = [
- "anyhow",
- "chrono",
- "clap",
- "ureq",
- "webbrowser",
 ]
 
 [[package]]

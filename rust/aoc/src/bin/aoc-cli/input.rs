@@ -121,7 +121,7 @@ pub fn open_input(year: u16, day: u8) -> Anyhow<fs::File> {
     let path = get_cache().join(format!("input-{year}-{day:02}.txt"));
 
     if !path.is_file() {
-        let url = format!("{}/{year}/day/{day}/input", crate::AOC_URL);
+        let url = format!("{AOC_URL}/{year}/day/{day}/input");
         fs::write(&path, download_file(&url)?)?;
     }
 

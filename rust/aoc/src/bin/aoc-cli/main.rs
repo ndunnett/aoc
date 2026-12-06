@@ -6,7 +6,8 @@ use std::{
 
 use clap::Parser;
 
-use aoc_core::{AOC_URL, delete_cached_input, open_input};
+mod input;
+use input::{AOC_URL, delete_cached_input, open_input};
 
 #[derive(Parser)]
 #[command(version, about, long_about = None)]
@@ -149,7 +150,7 @@ fn make_new(year: u16, day: u8) -> anyhow::Result<()> {
         fs::copy(&path, backup_path)?;
     }
 
-    let bytes = include_bytes!("../template.rs");
+    let bytes = include_bytes!("template.rs");
     let mut file = fs::File::create(path)?;
     file.write_all(bytes)?;
 

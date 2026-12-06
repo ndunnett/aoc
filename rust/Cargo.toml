@@ -1,12 +1,12 @@
 cargo-features = ["profile-rustflags"]
 
 [workspace]
-members = ["aoc_core", "aoc", "2022", "2023", "2024", "2025", "2026"]
-default-members = ["aoc_core"]
+members = ["aoc", "2022", "2023", "2024", "2025", "2026"]
+default-members = ["aoc"]
 resolver = "3"
 
 [workspace.dependencies]
-aoc = { path = "aoc" }
+aoc = { path = "aoc", default-features = false }
 anyhow = "1.0.105"
 
 [profile.dev]
@@ -15,16 +15,6 @@ opt-level = 0
 panic = "abort"
 
 [profile.dev.package."*"]
-codegen-units = 1
-opt-level = 3
-strip = true
-
-[profile.dev.package.aoc]
-codegen-units = 1
-opt-level = 3
-strip = true
-
-[profile.dev.package.aoc_core]
 codegen-units = 1
 opt-level = 3
 strip = true
