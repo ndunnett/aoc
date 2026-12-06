@@ -153,35 +153,46 @@ where
     }
 
     /// # Safety
-    /// you must guarantee initialisation for elements up to `len`
+    /// `len.as_usize()` must be at most `CAPACITY`. Each slot in
+    /// `data[..len.as_usize()]` must contain a live, initialized `T` whose
+    /// ownership is transferred to the vector.
     #[inline(always)]
     pub const unsafe fn from_raw_parts(data: [MaybeUninit<T>; CAPACITY], len: LenType) -> Self {
         Self { data, len }
     }
 
+    /// Sets the length without initializing new elements or dropping removed ones.
+    ///
     /// # Safety
-    /// simply sets `len`, you must guarantee initialisation
+    /// `len.as_usize()` must be at most `CAPACITY`. Every slot in the new
+    /// prefix `0..len.as_usize()` must already contain a live, initialized
+    /// `T` owned by the vector, including any newly exposed slots.
     #[inline(always)]
     pub const unsafe fn set_len(&mut self, len: LenType) {
         self.len = len;
     }
 
     /// # Safety
-    /// no bounds check, can exceed capacity
+    /// `index <= CAPACITY` is required to form the pointer. At `CAPACITY`
+    /// the pointer is one past the array and must not be dereferenced.
+    /// Only slots in `0..self.len()` are guaranteed to hold a live `T`.
     #[inline(always)]
     pub const unsafe fn ptr_to(&self, index: usize) -> *const T {
         unsafe { self.as_ptr().add(index) }
     }
 
     /// # Safety
-    /// no bounds check, can exceed capacity
+    /// `index <= CAPACITY` is required to form the pointer. At `CAPACITY`
+    /// the pointer is one past the array and must not be dereferenced.
+    /// A spare slot can be initialized with `write`; it must hold a live
+    /// `T` before it can be read or borrowed as `T`.
     #[inline(always)]
     pub const unsafe fn mut_ptr_to(&mut self, index: usize) -> *mut T {
         unsafe { self.as_mut_ptr().add(index) }
     }
 
     /// # Safety
-    /// no bounds check, can exceed capacity
+    /// `self.len() < CAPACITY` is required.
     #[inline(always)]
     pub const unsafe fn push_unchecked(&mut self, value: T) {
         unsafe { self.mut_ptr_to(self.len()).write(value) };
@@ -189,7 +200,7 @@ where
     }
 
     /// # Safety
-    /// no bounds check, can exceed capacity
+    /// Both `index <= self.len()` and `self.len() < CAPACITY` are required.
     #[inline(always)]
     pub const unsafe fn insert_unchecked(&mut self, index: usize, value: T) {
         unsafe {
@@ -201,7 +212,7 @@ where
     }
 
     /// # Safety
-    /// no bounds check, can pop an empty vec
+    /// `self.len() > 0` is required.
     #[inline(always)]
     pub const unsafe fn pop_unchecked(&mut self) -> T {
         self.len.decrement();
@@ -209,7 +220,7 @@ where
     }
 
     /// # Safety
-    /// no bounds check, can remove from an empty vec
+    /// `index < self.len()` is required.
     #[inline(always)]
     pub const unsafe fn remove_unchecked(&mut self, index: usize) -> T {
         unsafe {
@@ -222,14 +233,14 @@ where
     }
 
     /// # Safety
-    /// no bounds check, can overflow buffer
+    /// `index < self.len()` is required so the reference points to a live `T`.
     #[inline(always)]
     pub const unsafe fn get_unchecked(&self, index: usize) -> &T {
         unsafe { self.ptr_to(index).as_ref_unchecked() }
     }
 
     /// # Safety
-    /// no bounds check, can overflow buffer
+    /// `index < self.len()` is required so the reference points to a live `T`.
     #[inline(always)]
     pub const unsafe fn get_mut_unchecked(&mut self, index: usize) -> &mut T {
         unsafe { self.mut_ptr_to(index).as_mut_unchecked() }
