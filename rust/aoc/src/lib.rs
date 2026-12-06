@@ -202,7 +202,7 @@ pub mod __runner {
 ///
 /// Utility library imports:
 /// ```
-/// pub use crate::utility::{
+/// pub use aoc::utility::{
 ///     BitSet, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, Usizeable, microvec,
 /// };
 /// ```
