@@ -184,7 +184,7 @@ where
     /// no bounds check, can exceed capacity
     #[inline(always)]
     pub const unsafe fn push_unchecked(&mut self, value: T) {
-        unsafe { self.paste(self.len(), value) };
+        unsafe { self.mut_ptr_to(self.len()).write(value) };
         self.len.increment();
     }
 
@@ -193,13 +193,9 @@ where
     #[inline(always)]
     pub const unsafe fn insert_unchecked(&mut self, index: usize, value: T) {
         unsafe {
-            std::ptr::copy(
-                self.ptr_to(index),
-                self.mut_ptr_to(index).add(1),
-                self.len() - index,
-            );
-
-            self.paste(index, value);
+            let slot = self.as_mut_ptr().add(index);
+            std::ptr::copy(slot, slot.add(1), self.len() - index);
+            slot.write(value);
             self.len.increment();
         }
     }
@@ -209,24 +205,20 @@ where
     #[inline(always)]
     pub const unsafe fn pop_unchecked(&mut self) -> T {
         self.len.decrement();
-        unsafe { self.yoink(self.len()) }
+        unsafe { self.ptr_to(self.len()).read() }
     }
 
     /// # Safety
     /// no bounds check, can remove from an empty vec
     #[inline(always)]
     pub const unsafe fn remove_unchecked(&mut self, index: usize) -> T {
-        let item = unsafe { self.yoink(index) };
-
         unsafe {
-            let src = self.ptr_to(index).add(1);
-            let len = self.len() - index;
-            let dst = self.mut_ptr_to(index);
-            std::ptr::copy(src, dst, len);
+            let slot = self.as_mut_ptr().add(index);
+            let item = slot.read();
+            std::ptr::copy(slot.add(1), slot, self.len() - index - 1);
             self.len.decrement();
+            item
         }
-
-        item
     }
 
     /// # Safety
@@ -241,20 +233,6 @@ where
     #[inline(always)]
     pub const unsafe fn get_mut_unchecked(&mut self, index: usize) -> &mut T {
         unsafe { self.mut_ptr_to(index).as_mut_unchecked() }
-    }
-
-    /// # Safety
-    /// no bounds check, doesn't rearrange elements, doesn't manage length
-    #[inline(always)]
-    const unsafe fn yoink(&mut self, index: usize) -> T {
-        unsafe { self.ptr_to(index).read() }
-    }
-
-    /// # Safety
-    /// no bounds check, doesn't rearrange elements, doesn't manage length, will blindly overwrite data
-    #[inline(always)]
-    const unsafe fn paste(&mut self, index: usize, value: T) {
-        unsafe { self.mut_ptr_to(index).write(value) }
     }
 }
 
@@ -293,11 +271,14 @@ where
                 end += 1;
             }
 
+            let tail_len = self.len() - end;
+
             unsafe {
-                std::ptr::copy(self.ptr_to(end), self.mut_ptr_to(start), self.len() - end);
+                let base = self.as_mut_ptr();
+                std::ptr::copy(base.add(end), base.add(start), tail_len);
             }
 
-            self.len = LenType::from_usize(self.len() - end + start);
+            self.len = LenType::from_usize(start + tail_len);
         }
     }
 }
@@ -361,17 +342,8 @@ where
 {
     fn clone(&self) -> Self {
         let mut cloned = Self::new();
-
-        unsafe {
-            if std::mem::needs_drop::<T>() {
-                for i in 0..self.len() {
-                    cloned.mut_ptr_to(i).write(self.get_unchecked(i).clone());
-                }
-            } else {
-                std::ptr::copy_nonoverlapping(self.as_ptr(), cloned.as_mut_ptr(), self.len());
-            }
-        }
-
+        let src = self.as_slice();
+        cloned.data[..src.len()].write_clone_of_slice(src);
         cloned.len = self.len;
         cloned
     }
@@ -431,7 +403,7 @@ where
 
     fn next(&mut self) -> Option<Self::Item> {
         if self.index < self.vec.len() {
-            let item = unsafe { self.vec.yoink(self.index) };
+            let item = unsafe { self.vec.ptr_to(self.index).read() };
             self.index += 1;
             Some(item)
         } else {
