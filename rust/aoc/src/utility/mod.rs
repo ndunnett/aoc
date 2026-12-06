@@ -12,3 +12,9 @@ pub use point::*;
 
 pub mod const_guard;
 pub use const_guard::*;
+
+pub mod bitset;
+pub use bitset::*;
+
+pub mod usizeable;
+pub use usizeable::*;

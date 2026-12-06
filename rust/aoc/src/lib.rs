@@ -1,5 +1,6 @@
 #![feature(const_trait_impl)]
 #![feature(generic_const_exprs)]
+#![feature(impl_trait_in_assoc_type)]
 #![allow(incomplete_features)]
 
 pub use std::{
@@ -21,7 +22,7 @@ pub type Anyhow<T> = anyhow::Result<T>;
 
 pub mod utility;
 pub use crate::utility::{
-    GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, microvec,
+    BitSet, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, Usizeable, microvec,
 };
 
 pub trait Solver
@@ -202,7 +203,7 @@ pub mod __runner {
 /// Utility library imports:
 /// ```
 /// pub use crate::utility::{
-///     GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, microvec,
+///     BitSet, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, Usizeable, microvec,
 /// };
 /// ```
 #[macro_export]
