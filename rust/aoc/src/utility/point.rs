@@ -275,6 +275,33 @@ impl<const N: usize, T: Copy> GenericPoint<N, T> {
 
         self
     }
+
+    #[inline(always)]
+    pub fn scalar_div(mut self, rhs: T) -> Self
+    where
+        T: DivAssign,
+    {
+        unsafe {
+            match N {
+                2 => {
+                    *self.get_unchecked_mut(0) /= rhs;
+                    *self.get_unchecked_mut(1) /= rhs;
+                }
+                3 => {
+                    *self.get_unchecked_mut(0) /= rhs;
+                    *self.get_unchecked_mut(1) /= rhs;
+                    *self.get_unchecked_mut(2) /= rhs;
+                }
+                _ => {
+                    for i in 0..N {
+                        *self.get_unchecked_mut(i) /= rhs;
+                    }
+                }
+            }
+        }
+
+        self
+    }
 }
 
 impl<const N: usize, T: Copy + AddAssign> Add for GenericPoint<N, T> {
