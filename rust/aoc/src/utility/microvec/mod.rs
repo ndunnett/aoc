@@ -706,7 +706,7 @@ macro_rules! microvec {
         {
             let mut vec = $t;
             let mut i = 0;
-            assert!(vec.capacity() >= $count);
+            assert!($count <= vec.capacity() - vec.len(), "exceeded capacity");
 
             while i < $count {
                 vec.push($x);
