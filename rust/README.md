@@ -9,6 +9,7 @@
 * [Day 4: Perilous Pier](./2026/src/bin/day04.rs)
 * [Day 5: Rhythmic Factory](./2026/src/bin/day05.rs)
 * [Day 6: Obscured Airfield](./2026/src/bin/day06.rs)
+* [Day 7: Lava Flows](./2026/src/bin/day07.rs)
 
 </details>
 
