@@ -22,7 +22,8 @@ pub type Anyhow<T> = anyhow::Result<T>;
 
 pub mod utility;
 pub use crate::utility::{
-    BitSet, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, Usizeable, microvec,
+    BitSet, ByteParser, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned,
+    Usizeable, microvec,
 };
 
 pub trait Solver
@@ -203,7 +204,8 @@ pub mod __runner {
 /// Utility library imports:
 /// ```
 /// pub use aoc::utility::{
-///     BitSet, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned, Usizeable, microvec,
+///     BitSet, ByteParser, GenericPoint, KeyMap, MicroVec, NumberParser, NumberParserSigned,
+///     Usizeable, microvec,
 /// };
 /// ```
 #[macro_export]

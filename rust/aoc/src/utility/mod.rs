@@ -18,3 +18,6 @@ pub use bitset::*;
 
 pub mod usizeable;
 pub use usizeable::*;
+
+pub mod byte_parser;
+pub use byte_parser::*;
