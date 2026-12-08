@@ -10,6 +10,7 @@
 * [Day 5: Rhythmic Factory](./2026/src/bin/day05.rs)
 * [Day 6: Obscured Airfield](./2026/src/bin/day06.rs)
 * [Day 7: Lava Flows](./2026/src/bin/day07.rs)
+* [Day 8: Word Pass](./2026/src/bin/day08.rs)
 
 </details>
 
