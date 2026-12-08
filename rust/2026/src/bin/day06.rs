@@ -6,39 +6,21 @@ type IdSet = BitSet<{ MAX_ID as usize }, Id>;
 type Connections = MicroVec<Id, 4, u8>;
 type Coord = (i32, i32);
 
-fn read_id(bytes: &mut &[u8]) -> Id {
-    let mut id = 0;
-    let mut rest = &bytes[..];
-
-    while let Some((&byte, tail)) = rest.split_first() {
-        let digit = byte.wrapping_sub(b'0');
-
-        if digit > 9 {
-            break;
-        }
-
-        id = id * 10 + digit as Id;
-        rest = tail;
-    }
-
-    *bytes = rest;
-    id
-}
-
-fn parse_graph(input: &str) -> Vec<Connections> {
-    let mut bytes = input.as_bytes();
+fn parse_graph(input: &str) -> Anyhow<Vec<Connections>> {
+    let mut parser = ByteParser::from(input);
     let mut connections = vec![Connections::new(); MAX_ID as usize + 1];
 
-    while !bytes.is_empty() {
-        let node = read_id(&mut bytes);
+    while !parser.is_empty() {
+        let node = parser
+            .number_unsigned()
+            .ok_or_else(|| anyhow!("failed to parse node ID"))?;
 
-        match bytes {
-            [b'-', rest @ ..] => bytes = rest,
-            _ => unreachable!(),
-        }
+        parser.try_consume(b"-")?;
 
         loop {
-            let neighbour = read_id(&mut bytes);
+            let neighbour = parser
+                .number_unsigned()
+                .ok_or_else(|| anyhow!("failed to parse neighbour ID"))?;
 
             for (src, dst) in [(node, neighbour), (neighbour, node)] {
                 let slots = &mut connections[src as usize];
@@ -48,19 +30,15 @@ fn parse_graph(input: &str) -> Vec<Connections> {
                 }
             }
 
-            match bytes {
-                [b',', rest @ ..] => bytes = rest,
-                [b'\n', rest @ ..] => {
-                    bytes = rest;
-                    break;
-                }
-                [] => break,
-                _ => unreachable!(),
+            if parser.consume(b",") {
+                continue;
+            } else if parser.consume(b"\n") {
+                break;
             }
         }
     }
 
-    connections
+    Ok(connections)
 }
 
 struct Answer(Coord);
@@ -127,7 +105,7 @@ impl Solution {
 
 impl Solver for Solution {
     fn new(input: &str) -> Anyhow<Self> {
-        let graph = parse_graph(input);
+        let graph = parse_graph(input)?;
         let count = graph.iter().filter(|ns| !ns.is_empty()).count();
         let width = count.isqrt();
         let corner = graph

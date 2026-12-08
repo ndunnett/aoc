@@ -4,10 +4,10 @@ type Point = GenericPoint<2, i32>;
 struct Id(u32);
 
 impl Id {
-    const SHOVEL: Self = Self::read(&mut "SHOVEL".as_bytes());
-    const X: Self = Self::read(&mut "X".as_bytes());
+    const SHOVEL: Self = Self::parse_const(&mut "SHOVEL".as_bytes()).unwrap();
+    const X: Self = Self::parse_const(&mut "X".as_bytes()).unwrap();
 
-    const fn read(bytes: &mut &[u8]) -> Id {
+    const fn parse_const(bytes: &mut &[u8]) -> Option<Id> {
         let mut id = 0;
 
         while let Some((&byte, rest)) = bytes.split_first() {
@@ -19,7 +19,13 @@ impl Id {
             *bytes = rest;
         }
 
-        Id(id)
+        if id > 0 { Some(Id(id)) } else { None }
+    }
+
+    fn parse(parser: &mut ByteParser) -> Anyhow<Id> {
+        parser
+            .raw(Self::parse_const)
+            .ok_or_else(|| anyhow!("failed to parse ID"))
     }
 }
 
@@ -194,83 +200,48 @@ impl Solution {
     }
 }
 
-const fn consume_byte(bytes: &mut &[u8], pattern: u8) -> bool {
-    if let [x, rest @ ..] = bytes
-        && *x == pattern
-    {
-        *bytes = rest;
-        true
+fn parse_point(parser: &mut ByteParser) -> Anyhow<Point> {
+    if let (Some(x), true, Some(y)) = parser.apply3(
+        ByteParser::number_signed,
+        |p| p.consume(b","),
+        ByteParser::number_signed,
+    ) {
+        Ok(Point::new(x, y))
     } else {
-        false
+        Err(anyhow!("failed to parse point"))
     }
-}
-
-fn consume_bytes(bytes: &mut &[u8], pattern: &[u8]) -> bool {
-    if let Some(rest) = bytes.strip_prefix(pattern) {
-        *bytes = rest;
-        true
-    } else {
-        false
-    }
-}
-
-const fn read_coordinate(bytes: &mut &[u8]) -> i32 {
-    let mut coord = 0;
-    let sign = match bytes {
-        [b'-', rest @ ..] => {
-            *bytes = rest;
-            -1
-        }
-        [b'+', rest @ ..] => {
-            *bytes = rest;
-            1
-        }
-        _ => 1,
-    };
-
-    while let Some((&byte, rest)) = bytes.split_first() {
-        if !byte.is_ascii_digit() {
-            break;
-        }
-
-        coord = coord * 10 + (byte - b'0') as i32;
-        *bytes = rest;
-    }
-
-    coord * sign
-}
-
-const fn read_point(bytes: &mut &[u8]) -> Point {
-    let x = read_coordinate(bytes);
-    consume_byte(bytes, b',');
-    let y = read_coordinate(bytes);
-    Point::new(x, y)
 }
 
 impl Solver for Solution {
     fn new(input: &str) -> Anyhow<Self> {
         let count = input.lines().count();
         let mut locations = FxHashMap::with_capacity_and_hasher(count, FxBuildHasher);
-        let mut bytes = input.as_bytes();
+        let mut parser = ByteParser::from(input);
 
-        while !bytes.is_empty() && !(consume_byte(&mut bytes, b'\n') && bytes.is_empty()) {
-            let id = Id::read(&mut bytes);
+        while !parser.is_empty() && !(parser.consume(b"\n") && parser.is_empty()) {
+            let id = parser.apply(Id::parse)?;
             let location: &mut Location = locations.entry(id).or_default();
 
-            if consume_bytes(&mut bytes, b" is at ") {
-                location.exact = Some(read_point(&mut bytes));
+            if parser.consume(b" is at ") {
+                location.exact = Some(parser.apply(parse_point)?);
                 continue;
             }
 
-            let constraint = if consume_bytes(&mut bytes, b" is between ") {
-                let a = Id::read(&mut bytes);
-                consume_bytes(&mut bytes, b" and ");
-                let b = Id::read(&mut bytes);
+            let constraint = if parser.consume(b" is between ") {
+                let (Ok(a), true, Ok(b)) =
+                    parser.apply3(Id::parse, |p| p.consume(b" and "), Id::parse)
+                else {
+                    return Err(anyhow!("failed to parse 'between' constraint"));
+                };
+
                 Constraint::Between(a, b)
-            } else if consume_bytes(&mut bytes, b" is ") {
-                let point = read_point(&mut bytes);
-                consume_bytes(&mut bytes, b" from ");
-                let from = Id::read(&mut bytes);
+            } else if parser.consume(b" is ") {
+                let (Ok(point), true, Ok(from)) =
+                    parser.apply3(parse_point, |p| p.consume(b" from "), Id::parse)
+                else {
+                    return Err(anyhow!("failed to parse 'from' constraint"));
+                };
+
                 Constraint::From(point, from)
             } else {
                 return Err(anyhow!("invalid line"));

@@ -34,42 +34,6 @@ const fn block_position(q: usize) -> (usize, usize) {
     (n, q - n * (n - 1) / 2)
 }
 
-fn consume_bytes(bytes: &mut &[u8], pattern: &[u8]) {
-    if let Some(rest) = bytes.strip_prefix(pattern) {
-        *bytes = rest;
-    }
-}
-
-const fn read_number(bytes: &mut &[u8]) -> usize {
-    let mut x = 0;
-
-    while let Some((&byte, rest)) = bytes.split_first() {
-        if !byte.is_ascii_digit() {
-            break;
-        }
-
-        x = x * 10 + (byte - b'0') as usize;
-        *bytes = rest;
-    }
-
-    x
-}
-
-const fn read_phrase(bytes: &mut &[u8]) -> Phrase {
-    let mut phrase = Phrase::new();
-
-    while let Some((&byte, rest)) = bytes.split_first() {
-        if !byte.is_ascii_alphabetic() {
-            break;
-        }
-
-        phrase.push(byte);
-        *bytes = rest;
-    }
-
-    phrase
-}
-
 struct Answer(Phrase);
 
 impl std::fmt::Display for Answer {
@@ -125,13 +89,25 @@ impl Solution {
 
 impl Solver for Solution {
     fn new(input: &str) -> Anyhow<Self> {
-        let mut bytes = input.as_bytes();
-        consume_bytes(&mut bytes, b"Seed: ");
-        let seed = read_phrase(&mut bytes);
-        consume_bytes(&mut bytes, b"\nPassword start: ");
-        let start = read_number(&mut bytes);
-        consume_bytes(&mut bytes, b"\nPassword length: ");
-        let length = read_number(&mut bytes);
+        let mut parser = ByteParser::from(input);
+
+        let (true, Some(seed), true, Some(start), true, Some(length)) = parser.apply6(
+            |p| p.consume(b"Seed: "),
+            |p| {
+                p.read(
+                    Phrase::new(),
+                    |byte| byte.is_ascii_alphabetic(),
+                    |phrase, byte| phrase.push(byte),
+                    |phrase| !phrase.is_empty(),
+                )
+            },
+            |p| p.consume(b"\nPassword start: "),
+            ByteParser::number_unsigned,
+            |p| p.consume(b"\nPassword length: "),
+            ByteParser::number_unsigned,
+        ) else {
+            return Err(anyhow!("failed to parse"));
+        };
 
         Ok(Self {
             seed,
